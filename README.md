@@ -9,7 +9,7 @@ Built on Spring Boot 3 with a focus on security, performance profiling and obser
 
 | Area | Technologies |
 |---|---|
-| Core | Java 21, Spring Boot 3.5.x |
+| Core | Java 21, Spring Boot 3 |
 | Data access | Spring Data JPA, Hibernate, JDBC Template, HikariCP |
 | Databases | H2 (in-memory, dev), PostgreSQL (int/prod) |
 | Migrations | Flyway |
