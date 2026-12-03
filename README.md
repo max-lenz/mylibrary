@@ -7,16 +7,16 @@ Built on Spring Boot 3 with a focus on security, performance profiling and obser
 
 ## Tech Stack
 
-| Area | Technologies |
-|---|---|
-| Core | Java 21, Spring Boot 3 |
-| Data access | Spring Data JPA, Hibernate, JDBC Template, HikariCP |
-| Databases | H2 (in-memory, dev), PostgreSQL (int/prod) |
-| Migrations | Flyway |
-| Security | Spring Security (HTTP Basic), BCrypt |
-| Resiliency and performance | Spring AOP (performance logging), Spring Retry |
+| Area | Technologies                                                                         |
+|---|--------------------------------------------------------------------------------------|
+| Core | Java 21, Spring Boot 3.5                                                             |
+| Data access | Spring Data JPA, Hibernate, JDBC Template, HikariCP                                  |
+| Databases | H2 (in-memory, dev), PostgreSQL (int/prod)                                           |
+| Migrations | Flyway                                                                               |
+| Security | Spring Security (HTTP Basic), BCrypt                                                 |
+| Resiliency and performance | Spring AOP (performance logging), Spring Retry                                       |
 | Observability and logging | Spring Boot Actuator, Micrometer, Prometheus, Logstash Logback Encoder (JSON output) |
-| Build tools | Maven, Lombok, Git Commit ID Plugin |
+| Build tools | Maven, Lombok, Git Commit ID Plugin                                                  |
 
 ## Features
 
