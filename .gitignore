@@ -6,7 +6,7 @@
 out/
 
 # Maven
-mylibrary/target/
+target/
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
@@ -42,3 +42,6 @@ application-secret.yml
 # OS
 .DS_Store
 Thumbs.db
+
+# Application logs
+logs/
