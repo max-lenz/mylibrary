@@ -1,5 +1,7 @@
 # Library Management System Service
 
+[![CI](https://github.com/max-lenz/mylibrary/actions/workflows/ci.yml/badge.svg)](https://github.com/max-lenz/mylibrary/actions/workflows/ci.yml)
+
 A RESTful API service for library database operations: managing books, readers and book issuance.
 Built on Spring Boot 3 with a focus on security, performance profiling and observability.
 
@@ -7,16 +9,18 @@ Built on Spring Boot 3 with a focus on security, performance profiling and obser
 
 ## Tech Stack
 
-| Area | Technologies                                                                         |
-|---|--------------------------------------------------------------------------------------|
-| Core | Java 21, Spring Boot 3.5                                                             |
-| Data access | Spring Data JPA, Hibernate, JDBC Template, HikariCP                                  |
-| Databases | H2 (in-memory, dev), PostgreSQL (int/prod)                                           |
-| Migrations | Flyway                                                                               |
-| Security | Spring Security (HTTP Basic), BCrypt                                                 |
-| Resiliency and performance | Spring AOP (performance logging), Spring Retry                                       |
+| Area | Technologies |
+|---|---|
+| Core | Java 21, Spring Boot 3.5.x |
+| Data access | Spring Data JPA, Hibernate, JDBC Template, HikariCP |
+| Databases | H2 (in-memory, dev), PostgreSQL (int/prod) |
+| Migrations | Flyway |
+| Security | Spring Security (HTTP Basic), BCrypt |
+| Resiliency and performance | Spring AOP (performance logging), Spring Retry |
 | Observability and logging | Spring Boot Actuator, Micrometer, Prometheus, Logstash Logback Encoder (JSON output) |
-| Build tools | Maven, Lombok, Git Commit ID Plugin                                                  |
+| Testing | JUnit 5, Mockito, AssertJ |
+| DevOps | Docker, Docker Compose, GitHub Actions |
+| Build tools | Maven, Lombok, Git Commit ID Plugin |
 
 ## Features
 
@@ -48,9 +52,11 @@ The API uses stateless authentication via Spring Security (HTTP Basic).
 | `ROLE_ADMIN` | Full access to all endpoints, including DELETE operations and Actuator endpoints |
 | `ROLE_LIBRARIAN` | Operational access (read, write, update), no deletion rights |
 
-Default credentials (dev profile only):
+Demo credentials (dev and int profiles only, for local testing):
 - Admin: `admin` / `admin123`
 - Librarian: `librarian` / `admin123`
+
+In `prod` there are no default passwords: the password hashes are supplied via environment variables.
 
 ## REST API Reference
 
@@ -83,6 +89,9 @@ Default credentials (dev profile only):
 | GET | `/api/loans/reader/{readerId}` | LIBRARIAN, ADMIN | Loan history for a specific reader |
 | GET | `/api/loans/overdue` | LIBRARIAN, ADMIN | List overdue loans |
 | GET | `/api/loans/lost` | LIBRARIAN, ADMIN | List lost loans |
+| PUT | `/api/loans/{id}/return` | LIBRARIAN, ADMIN | Return a borrowed book |
+| PUT | `/api/loans/{id}/renew` | LIBRARIAN, ADMIN | Renew (extend) a loan |
+| PUT | `/api/loans/{id}/lost` | LIBRARIAN, ADMIN | Mark a loan as lost |
 
 ### Analytics and Monitoring
 
@@ -90,51 +99,90 @@ Default credentials (dev profile only):
 |---|---|---|---|
 | GET | `/api/statistics` | LIBRARIAN, ADMIN | Overall system statistics |
 | GET | `/actuator/health` | Public | System and DB health status |
-| GET | `/actuator/prometheus` | ADMIN | Prometheus metrics endpoint |
+| GET | `/actuator/prometheus` | ADMIN | Prometheus metrics endpoint (int profile only) |
 | GET | `/actuator/info` | ADMIN | Build and Git commit metadata |
 | GET | `/h2-console` | Public | H2 web console (dev profile only) |
 
 ## Environment Profiles
 
-**default (dev)**
-- Uses embedded H2 database (`jdbc:h2:mem:devdb`)
+**dev** (default)
+- Embedded H2 database (`jdbc:h2:mem:devdb`)
 - Automatic schema creation and seed data from `data.sql`
-- H2 console enabled at `/h2-console`
+- H2 console at `/h2-console`, all Actuator endpoints exposed
+- Seed users: `admin` / `admin123` and `librarian` / `admin123`
 
-**int / prod**
-- Connects to PostgreSQL using HikariCP connection pooling
-- Schema migrations via Flyway (`classpath:db/migration`)
-- Active Prometheus metric exporter with production meter filters
+**int**
+- PostgreSQL with HikariCP connection pooling, schema migrations via Flyway
+- Prometheus endpoint (`/actuator/prometheus`) enabled
+- Default database settings and demo password hashes for local testing
 - Retries transient database failures using `@RetryOnDatabaseError`
+
+**prod**
+- PostgreSQL, schema migrations via Flyway, all credentials supplied via environment variables
+- Only `jvm.memory.used`, `http.server.requests` and the custom `library.*` metrics are collected
+- No Prometheus endpoint, health details hidden, warn-level JSON logging
 
 ## Local Setup and Run
 
-**Prerequisites:** JDK 21, Maven 3.8+
+**Prerequisites:** JDK 21 (the Maven Wrapper is included, no separate Maven installation needed)
 
 1. Clone the repository:
 
    ```bash
    git clone https://github.com/max-lenz/mylibrary.git
-   cd mylibrary/mylibrary
+   cd mylibrary
    ```
 
-2. Build the application:
+2. Build the application and run the tests:
 
    ```bash
-   mvn clean package
+   ./mvnw clean verify
    ```
 
-3. Run in dev mode (H2 database):
+3. Run in dev mode (H2 database, no further setup):
 
    ```bash
    java -jar target/mylibrary-0.0.1-SNAPSHOT.jar
    ```
 
-4. Run in production mode (PostgreSQL):
+   The API is then available at `http://localhost:8080`, log in with `admin` / `admin123`.
+
+4. Run in production mode (PostgreSQL). Password hashes are BCrypt hashes, for example generated with
+   `docker run --rm httpd:2.4 htpasswd -nbBC 10 admin 'your-password'` (use the part after `admin:`):
 
    ```bash
    export DB_URL="jdbc:postgresql://localhost:5432/library"
    export DB_USER="library_user"
    export DB_PASSWORD="secure_password"
+   export ADMIN_PASSWORD_HASH='<bcrypt-hash>'
+   export LIBRARIAN_PASSWORD_HASH='<bcrypt-hash>'
    java -jar target/mylibrary-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
    ```
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+Unit tests cover `BookService` (Mockito) and the validation rules of the book payloads (Bean Validation).
+The same build runs on every push via GitHub Actions.
+
+## Docker
+
+1. Copy `.env.example` to `.env` and fill in the database password and the two BCrypt password hashes
+   (keep the hashes in single quotes).
+2. Start the application with PostgreSQL:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. The API runs on `http://localhost:8080` with the `prod` profile. Stop with `docker compose down`
+   (add `-v` to delete the database volume).
+
+## About this project
+
+A practice project that I designed and built myself to deepen my knowledge of the Java backend stack
+(Spring Boot, JPA, Spring Security, Flyway, Actuator). It follows a three-layer architecture
+(controller, service, repository).
