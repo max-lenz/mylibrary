@@ -14,7 +14,8 @@ public class ProdMetricsConfig {
         return MeterFilter.deny(id -> {
             String name = id.getName();
             return !name.equals("jvm.memory.used")
-                    && !name.equals("http.server.requests");
+                    && !name.equals("http.server.requests")
+                    && !name.startsWith("library.");
         });
     }
 }
