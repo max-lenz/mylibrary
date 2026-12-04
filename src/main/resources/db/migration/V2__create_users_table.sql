@@ -7,6 +7,5 @@ CREATE TABLE users (
 );
 
 INSERT INTO users (username, password, role, enabled) VALUES
-('admin',     '$2a$10$hLVHgZaPDAHANdSJP7AqH.xZumu930p9pLEaeMveyybJS7HrOpCBO', 'ROLE_ADMIN',     true),
-('librarian', '$2a$10$hLVHgZaPDAHANdSJP7AqH.xZumu930p9pLEaeMveyybJS7HrOpCBO', 'ROLE_LIBRARIAN', true);
--- Password: admin123
+('admin',     '${admin_password_hash}',     'ROLE_ADMIN',     true),
+('librarian', '${librarian_password_hash}', 'ROLE_LIBRARIAN', true);
